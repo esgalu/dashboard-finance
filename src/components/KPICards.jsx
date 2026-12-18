@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { formatCurrency, formatShortCurrency, getTrendIndicator, getTrendColor } from '../utils/formatters'
 import './KPICards.css'
 
-export default function KPICards({ kpis }) {
-  const cards = [
+export default function KPICards({ kpis, order }) {
+  const baseCards = [
     {
       label: 'Patrimonio Total',
       value: formatShortCurrency(kpis.patrimony),
@@ -85,9 +85,17 @@ export default function KPICards({ kpis }) {
     }
   ]
 
+  // `order` (lista de labels) es opcional: la web lo pasa, la app móvil no y conserva el orden original.
+  const cards = order
+    ? [
+        ...order.map(label => baseCards.find(c => c.label === label)).filter(Boolean),
+        ...baseCards.filter(c => !order.includes(c.label))
+      ]
+    : baseCards
+
   return (
     <div className="kpi-grid">
-      {cards.map((card, idx) => {
+      {cards.map(card => {
         const changeVal = card.change
         const hasChange = changeVal !== undefined && changeVal !== 0
         const changeColor = card.invertColor
@@ -95,7 +103,7 @@ export default function KPICards({ kpis }) {
           : getTrendColor(changeVal)
 
         return (
-          <KPICard key={idx} card={card} hasChange={hasChange} changeVal={changeVal} changeColor={changeColor} />
+          <KPICard key={card.label} card={card} hasChange={hasChange} changeVal={changeVal} changeColor={changeColor} />
         )
       })}
     </div>

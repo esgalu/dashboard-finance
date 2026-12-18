@@ -18,9 +18,44 @@ import { useDashboardData } from './hooks/useDashboardData'
 import { useAutoTheme } from './hooks/useAutoTheme'
 import './styles/App.css'
 
+// Orden de KPIs solo para la web. La app móvil usa el orden por defecto de KPICards.
+const DESKTOP_KPI_ORDER = [
+  'Inversiones + CDTs',
+  'CDTs',
+  'Inversiones',
+  'Pensiones',
+  'Patrimonio Total',
+  'Meses de Runway',
+  'Gasto Este Mes',
+  'Cambio Patrimonial',
+  'Tasa de Ahorro',
+  '% Presupuesto Usado',
+  'Presupuesto Restante',
+  'Categorías Excedidas'
+]
+
+const SIDEBAR_LOCK_KEY = 'axis.sidebarLocked'
+
+function readSidebarLocked() {
+  try {
+    return localStorage.getItem(SIDEBAR_LOCK_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
+
 function App() {
   const { isAuthenticated, isLoading: authLoading, login } = useAuth()
   const [activeTab, setActiveTab] = useState('overview')
+  const [sidebarLocked, setSidebarLocked] = useState(readSidebarLocked)
+
+  const toggleSidebarLock = () => {
+    setSidebarLocked(prev => {
+      const next = !prev
+      try { localStorage.setItem(SIDEBAR_LOCK_KEY, String(next)) } catch { /* sin almacenamiento */ }
+      return next
+    })
+  }
   const [mobilePreview, setMobilePreview] = useState(false)
   const [showAddExpense, setShowAddExpense] = useState(false)
   const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 768)
@@ -135,19 +170,28 @@ function App() {
         </div>
       </header>
 
+      <div className="app-body">
+      {kpis && (
+        <aside className={`app-sidebar ${sidebarLocked ? '' : 'is-collapsed'}`}>
+          <div className="app-sidebar-panel">
+            <NavTabs
+              activeTab={activeTab}
+              onTabChange={setActiveTab}
+              locked={sidebarLocked}
+              onToggleLock={toggleSidebarLock}
+              onAddExpense={() => setShowAddExpense(true)}
+            />
+          </div>
+        </aside>
+      )}
+
       <main className="app-main">
         {isLoading && <LoadingOverlay />}
         {error && <ErrorBanner message={error} onRetry={refreshData} />}
 
         {kpis && (
           <>
-            <KPICards kpis={kpis} />
-            <div className="add-expense-trigger-row">
-              <button className="add-expense-trigger-btn" onClick={() => setShowAddExpense(true)}>
-                + Agregar gasto
-              </button>
-            </div>
-            <NavTabs activeTab={activeTab} onTabChange={setActiveTab} />
+            <KPICards kpis={kpis} order={DESKTOP_KPI_ORDER} />
 
             <div className="tab-container">
               {activeTab === 'overview' && <Overview expenses={expenses} topExpenses={topExpenses} />}
@@ -165,6 +209,7 @@ function App() {
           <button className="refresh-btn" onClick={refreshData}>Actualizar datos</button>
         </footer>
       </main>
+      </div>
 
       {mobilePreview && (
         <IPhoneFrame onExit={() => setMobilePreview(false)}>
